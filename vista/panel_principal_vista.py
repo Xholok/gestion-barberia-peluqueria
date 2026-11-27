@@ -1,6 +1,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMessageBox
+    QWidget, QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMessageBox, QScrollArea,
+    QSizePolicy
 )
 
 from vista.login_vista import crear_imagen, SVG_AVATAR
@@ -63,14 +64,17 @@ class PanelPrincipalVista(QWidget):
     """
     Clase: PanelPrincipalVista
     Descripción: Es la ventana que se abre después de iniciar sesión.
-    Muestra quién inició sesión, el espacio de los turnos del día y los
-    módulos del programa. No toma decisiones: avisa al controlador de los clics.
+    Muestra quién inició sesión, la agenda con los turnos del día (con su
+    estado y el botón para confirmar los pendientes) y los módulos del
+    programa. No toma decisiones: avisa al controlador de los clics.
     """
     gestion_clientes_solicitada = Signal()
+    gestion_reservas_solicitada = Signal()
 
     def __init__(self):
         super().__init__()
         self.__controlador = None
+        self.__ya_se_mostro = False
 
         self.setObjectName("PanelPrincipal")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -110,24 +114,43 @@ class PanelPrincipalVista(QWidget):
         self.__etiqueta_fecha = QLabel("")
         self.__etiqueta_fecha.setObjectName("fechaPanel")
 
-        mensaje_vacio = QLabel("Aún no hay turnos registrados para hoy.")
-        mensaje_vacio.setObjectName("mensajeVacio")
-        mensaje_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        mensaje_vacio.setWordWrap(True)
+        self.__etiqueta_resumen = QLabel("")
+        self.__etiqueta_resumen.setObjectName("resumenTurnos")
+
+        self.__mensaje_vacio = QLabel("")
+        self.__mensaje_vacio.setObjectName("mensajeVacio")
+        self.__mensaje_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.__mensaje_vacio.setWordWrap(True)
+
+        self.__contenedor_turnos = QWidget()
+        self.__contenedor_turnos.setObjectName("contenedorTurnos")
+        self.__lista_turnos = QVBoxLayout(self.__contenedor_turnos)
+        self.__lista_turnos.setContentsMargins(0, 0, 6, 0)
+        self.__lista_turnos.setSpacing(8)
+        self.__lista_turnos.addStretch()
+
+        zona_turnos = QScrollArea()
+        zona_turnos.setObjectName("zonaTurnos")
+        zona_turnos.setWidgetResizable(True)
+        zona_turnos.setFrameShape(QFrame.Shape.NoFrame)
+        zona_turnos.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        zona_turnos.setWidget(self.__contenedor_turnos)
+        zona_turnos.viewport().setObjectName("visorTurnos")
 
         panel_turnos = QFrame()
         panel_turnos.setObjectName("panelTurnos")
         diseno_turnos = QVBoxLayout(panel_turnos)
-        diseno_turnos.setContentsMargins(20, 20, 20, 20)
+        diseno_turnos.setContentsMargins(16, 18, 12, 16)
         diseno_turnos.setSpacing(4)
         diseno_turnos.addWidget(titulo_turnos)
         diseno_turnos.addWidget(self.__etiqueta_fecha)
-        diseno_turnos.addStretch()
-        diseno_turnos.addWidget(mensaje_vacio)
-        diseno_turnos.addStretch()
+        diseno_turnos.addWidget(self.__etiqueta_resumen)
+        diseno_turnos.addSpacing(8)
+        diseno_turnos.addWidget(self.__mensaje_vacio)
+        diseno_turnos.addWidget(zona_turnos, 1)
 
         columna_izquierda = QWidget()
-        columna_izquierda.setFixedWidth(300)
+        columna_izquierda.setFixedWidth(340)
         diseno_izquierda = QVBoxLayout(columna_izquierda)
         diseno_izquierda.setContentsMargins(0, 0, 0, 0)
         diseno_izquierda.setSpacing(18)
@@ -192,7 +215,35 @@ class PanelPrincipalVista(QWidget):
                 font-size: 16px; font-weight: bold;
             }
             #fechaPanel { background: transparent; color: #CDBBF2; font-size: 12px; }
-            #mensajeVacio { background: transparent; color: #C9BEDF; font-size: 13px; }
+            #mensajeVacio { background: transparent; color: #C9BEDF; font-size: 13px; padding: 20px 0; }
+            #resumenTurnos { background: transparent; color: #FFFFFF; font-size: 12px; font-weight: bold; }
+            #zonaTurnos, #visorTurnos, #contenedorTurnos { background: transparent; border: none; }
+            #zonaTurnos QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
+            #zonaTurnos QScrollBar::handle:vertical {
+                background: rgba(255, 255, 255, 70); border-radius: 4px; min-height: 30px;
+            }
+            #zonaTurnos QScrollBar::add-line:vertical,
+            #zonaTurnos QScrollBar::sub-line:vertical { height: 0; }
+            #tarjetaTurno {
+                background-color: rgba(15, 23, 30, 110);
+                border: 1px solid rgba(255, 255, 255, 25); border-radius: 8px;
+            }
+            #horaTurno { background: transparent; color: #FFFFFF; font-size: 13px; font-weight: bold; }
+            #clienteTurno { background: transparent; color: #F1F5F9; font-size: 13px; }
+            #detalleTurno { background: transparent; color: #94A3B8; font-size: 12px; }
+            #estadoTurno {
+                border-radius: 8px; padding: 2px 8px; font-size: 11px; font-weight: bold;
+                background-color: rgba(148, 163, 184, 45); color: #CBD5E1;
+            }
+            #estadoTurno[estado="Pendiente"] { background-color: rgba(251, 191, 36, 50); color: #FDE68A; }
+            #estadoTurno[estado="Confirmada"] { background-color: rgba(34, 197, 94, 50); color: #86EFAC; }
+            #estadoTurno[estado="En proceso"] { background-color: rgba(59, 130, 246, 60); color: #BFDBFE; }
+            #estadoTurno[estado="No asistió"] { background-color: rgba(239, 68, 68, 50); color: #FECACA; }
+            #botonConfirmarTurno {
+                background-color: #15803D; color: #FFFFFF; border: none; border-radius: 6px;
+                padding: 6px; font-size: 12px; font-weight: bold;
+            }
+            #botonConfirmarTurno:hover { background-color: #16A34A; }
             #tituloPrincipal {
                 background: transparent; color: #FFFFFF;
                 font-size: 28px; font-weight: bold;
@@ -218,6 +269,16 @@ class PanelPrincipalVista(QWidget):
     def asignar_controlador(self, controlador):
         self.__controlador = controlador
 
+    def showEvent(self, evento):
+        """
+        Al volver al panel desde otra pantalla, la agenda se actualiza
+        (pudo crearse una reserva o cambiar un estado).
+        """
+        super().showEvent(evento)
+        if self.__controlador is not None and self.__ya_se_mostro:
+            self.__controlador.mostrar_turnos_del_dia()
+        self.__ya_se_mostro = True
+
     def __al_presionar_reservas(self):
         self.__controlador.abrir_modulo_reservas()
 
@@ -231,8 +292,82 @@ class PanelPrincipalVista(QWidget):
     def mostrar_fecha(self, texto):
         self.__etiqueta_fecha.setText(texto)
     
+    def abrir_gestion_reservas(self):
+        self.gestion_reservas_solicitada.emit()
+
     def abrir_gestion_clientes(self):
         self.gestion_clientes_solicitada.emit()
 
     def mostrar_aviso(self, mensaje):
         QMessageBox.information(self, "Panel principal", mensaje)
+
+    def mostrar_resumen_turnos(self, texto):
+        self.__etiqueta_resumen.setText(texto)
+        self.__etiqueta_resumen.setVisible(texto != "")
+
+    def mostrar_turnos(self, turnos, mensaje_vacio):
+        """
+        Dibuja una tarjeta por turno: hora, cliente, servicio (y barbero si
+        es el administrador), estado en color y, si está pendiente, el botón
+        para confirmarlo.
+        """
+        while self.__lista_turnos.count() > 1:
+            elemento = self.__lista_turnos.takeAt(0)
+            tarjeta = elemento.widget()
+            if tarjeta is not None:
+                tarjeta.hide()
+                tarjeta.deleteLater()
+
+        posicion = 0
+        for turno in turnos:
+            self.__lista_turnos.insertWidget(posicion, self.__crear_tarjeta_turno(turno))
+            posicion = posicion + 1
+
+        self.__mensaje_vacio.setText(mensaje_vacio)
+        self.__mensaje_vacio.setVisible(len(turnos) == 0)
+        if len(turnos) == 0:
+            self.mostrar_resumen_turnos("")
+
+    def __crear_tarjeta_turno(self, turno):
+        hora = QLabel(turno["hora"])
+        hora.setObjectName("horaTurno")
+        estado = QLabel(turno["estado"])
+        estado.setObjectName("estadoTurno")
+        estado.setProperty("estado", turno["estado"])
+
+        fila_superior = QHBoxLayout()
+        fila_superior.addWidget(hora, 1)
+        fila_superior.addWidget(estado)
+
+        cliente = QLabel(turno["cliente"])
+        cliente.setObjectName("clienteTurno")
+        cliente.setTextFormat(Qt.TextFormat.PlainText)
+        cliente.setWordWrap(True)
+        detalle = QLabel(turno["detalle"])
+        detalle.setObjectName("detalleTurno")
+        detalle.setTextFormat(Qt.TextFormat.PlainText)
+        detalle.setWordWrap(True)
+
+        tarjeta = QFrame()
+        tarjeta.setObjectName("tarjetaTurno")
+        tarjeta.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        diseno = QVBoxLayout(tarjeta)
+        diseno.setContentsMargins(10, 8, 10, 8)
+        diseno.setSpacing(3)
+        diseno.addLayout(fila_superior)
+        diseno.addWidget(cliente)
+        diseno.addWidget(detalle)
+
+        if turno["se_puede_confirmar"]:
+            boton = QPushButton("Confirmar")
+            boton.setObjectName("botonConfirmarTurno")
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            boton.setProperty("id_reserva", turno["id_reserva"])
+            boton.clicked.connect(self.__al_presionar_confirmar)
+            diseno.addSpacing(4)
+            diseno.addWidget(boton)
+        return tarjeta
+
+    def __al_presionar_confirmar(self):
+        boton = self.sender()
+        self.__controlador.confirmar_turno(boton.property("id_reserva"))

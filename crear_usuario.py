@@ -1,16 +1,13 @@
 import bcrypt
 import mysql.connector
 
+from controlador.validacion_telefono import ValidadorTelefono, PAIS_POR_DEFECTO
 
-def solo_digitos(texto):
-    """
-    Revisa que el texto tenga únicamente números del 0 al 9.
-    Devuelve True si es así y False si no.
-    """
-    for caracter in texto:
-        if caracter not in "0123456789":
-            return False
-    return True
+ROLES_CON_AGENDA = ["barbero", "peluquero"]
+DIAS_LABORALES = [1, 2, 3, 4, 5, 6, 7]
+# Jornada por defecto, todos los días: de 9:00 a. m. a 9:00 p. m., con almuerzo
+# de 12:00 a 2:00 p. m. Cada barbero organiza después los días que trabaja distinto.
+FRANJAS_POR_DEFECTO = [("09:00:00", "12:00:00"), ("14:00:00", "21:00:00")]
 
 
 def pedir_dato_obligatorio(mensaje):
@@ -26,13 +23,28 @@ def pedir_dato_obligatorio(mensaje):
 
 def pedir_telefono():
     """
-    Pide el teléfono y lo vuelve a pedir hasta que tenga exactamente 10 números.
+    Pide el país y el número, y los vuelve a pedir hasta que formen un teléfono
+    válido. Devuelve el teléfono en formato internacional (por ejemplo +573001234567),
+    igual que se guardan los teléfonos de los clientes.
     """
-    telefono = input("Teléfono (10 dígitos): ").strip()
-    while len(telefono) != 10 or not solo_digitos(telefono):
-        print("El teléfono debe tener exactamente 10 dígitos, solo números.")
-        telefono = input("Teléfono (10 dígitos): ").strip()
-    return telefono
+    validador = ValidadorTelefono()
+    codigos = []
+    for pais in validador.obtener_paises():
+        codigos.append(pais["codigo"])
+        print("  " + pais["codigo"] + " = " + pais["nombre"])
+
+    while True:
+        codigo_pais = input("País del teléfono (Enter = " + PAIS_POR_DEFECTO + "): ").strip().upper()
+        if codigo_pais == "":
+            codigo_pais = PAIS_POR_DEFECTO
+        if codigo_pais not in codigos:
+            print("Escriba uno de los códigos de la lista.")
+            continue
+        numero = input("Teléfono (sin el prefijo del país): ").strip()
+        resultado = validador.normalizar(codigo_pais, numero)
+        if resultado["telefono"] is not None:
+            return resultado["telefono"]
+        print(resultado["mensaje"])
 
 
 def pedir_rol():
@@ -61,7 +73,9 @@ def crear_usuario(nombres, apellidos, telefono, nombre_usuario, contrasena, rol)
         host="127.0.0.1",
         user="root",
         password="",
-        database="barberia"
+        database="barberia",
+        use_pure=True,
+        sql_mode="STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION"
     )
     cursor = conexion.cursor()
 
@@ -89,6 +103,18 @@ def crear_usuario(nombres, apellidos, telefono, nombre_usuario, contrasena, rol)
             "VALUES (%s, %s, %s, %s)",
             (id_persona, nombre_usuario, hash_contrasena, id_rol)
         )
+        id_usuario = cursor.lastrowid
+
+        # Los barberos y peluqueros atienden turnos: se les da el horario por
+        # defecto (todos los días de 9:00 a. m. a 9:00 p. m., almuerzo de 12 a 2 p. m.)
+        if rol in ROLES_CON_AGENDA:
+            for dia in DIAS_LABORALES:
+                for franja in FRANJAS_POR_DEFECTO:
+                    cursor.execute(
+                        "INSERT INTO horario_laboral (id_usuario, dia_semana, hora_inicio, hora_fin) "
+                        "VALUES (%s, %s, %s, %s)",
+                        (id_usuario, dia, franja[0], franja[1])
+                    )
 
         conexion.commit()
         print("Usuario creado correctamente.")

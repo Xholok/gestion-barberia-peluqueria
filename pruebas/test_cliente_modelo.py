@@ -23,32 +23,58 @@ class PruebasClienteModelo(unittest.TestCase):
         falla = mysql.connector.Error("MySQL apagado")
         with mock.patch("mysql.connector.connect", side_effect=falla):
             with self.assertRaises(ConnectionError):
-                self.modelo.buscar_por_telefono("3157778899")
+                self.modelo.buscar_por_telefono("+573157778899")
 
     def test_base_de_datos_apagada_al_guardar(self):
         falla = mysql.connector.Error("MySQL apagado")
         with mock.patch("mysql.connector.connect", side_effect=falla):
             with self.assertRaises(ConnectionError):
-                self.modelo.guardar_cliente("Pedro", "3157778899", True, None, True, 1)
+                self.modelo.guardar_cliente("Pedro", "+573157778899", True, None, True, 1)
+
+    def consultar_con_mock(self, filas, texto, incluir_inactivos=False):
+        """Ejecuta listar_clientes con una conexión falsa y devuelve (consulta, parámetros, clientes)."""
+        conexion = mock.MagicMock()
+        cursor = conexion.cursor.return_value
+        cursor.fetchall.return_value = filas
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            clientes = self.modelo.listar_clientes(texto, 50, incluir_inactivos)
+        consulta, parametros = cursor.execute.call_args[0]
+        return consulta, parametros, clientes
 
     def test_busqueda_escapa_porcentaje_y_guion_bajo(self):
-        # Se revisan los parámetros que el modelo le manda a MySQL, sin MySQL real
-        conexion = mock.MagicMock()
-        cursor = conexion.cursor.return_value
-        cursor.fetchall.return_value = []
-        with mock.patch("mysql.connector.connect", return_value=conexion):
-            self.modelo.listar_clientes(" 50%_ ", 50)
-        parametros = cursor.execute.call_args[0][1]
-        self.assertEqual(parametros, ("50\\%\\_%", "% 50\\%\\_%", "50\\%\\_%", 50))
+        consulta, parametros, _ = self.consultar_con_mock([], " 50%_ ")
+        self.assertEqual(parametros, ("50\\%\\_%", "% 50\\%\\_%", 50))
+
+    def test_busqueda_por_numeros_ignora_espacios_y_prefijo(self):
+        consulta, parametros, _ = self.consultar_con_mock([], "+58 412")
+        self.assertIn("p.telefono LIKE", consulta)
+        self.assertEqual(parametros, ("%58412%", 50))
+
+    def test_por_defecto_solo_trae_activos(self):
+        consulta, _, _ = self.consultar_con_mock([], "")
+        self.assertIn("c.estado = 'Activo'", consulta)
+
+    def test_incluir_inactivos_no_filtra_por_estado(self):
+        consulta, _, _ = self.consultar_con_mock([], "", incluir_inactivos=True)
+        self.assertNotIn("c.estado = 'Activo'", consulta)
 
     def test_lista_une_nombres_y_apellidos(self):
-        conexion = mock.MagicMock()
-        cursor = conexion.cursor.return_value
-        cursor.fetchall.return_value = [("Ivan", "David", "3103356105"), ("Ana", None, "3001110001")]
-        with mock.patch("mysql.connector.connect", return_value=conexion):
-            clientes = self.modelo.listar_clientes("", 50)
-        self.assertEqual(clientes[0], {"nombre": "Ivan David", "telefono": "3103356105"})
+        filas = [(3, "Ivan", "David", "+573103356105", "Activo"),
+                 (4, "Ana", None, "+573001110001", "Inactivo")]
+        _, _, clientes = self.consultar_con_mock(filas, "", True)
+        self.assertEqual(clientes[0], {"id_cliente": 3, "nombre": "Ivan David",
+                                       "telefono": "+573103356105", "estado": "Activo"})
         self.assertEqual(clientes[1]["nombre"], "Ana")
+
+    def test_estado_no_valido_se_rechaza(self):
+        with self.assertRaises(ValueError):
+            self.modelo.cambiar_estado(1, "Borrado")
+
+    def test_base_de_datos_apagada_al_eliminar(self):
+        falla = mysql.connector.Error("MySQL apagado")
+        with mock.patch("mysql.connector.connect", side_effect=falla):
+            with self.assertRaises(ConnectionError):
+                self.modelo.eliminar_definitivamente(1)
 
     def test_base_de_datos_apagada_al_listar(self):
         falla = mysql.connector.Error("MySQL apagado")

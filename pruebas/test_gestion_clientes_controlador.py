@@ -26,15 +26,23 @@ class PruebasGestionClientesControlador(unittest.TestCase):
         self.assertEqual(vista.acciones, [])
         self.assertIn("Acceso denegado", vista.avisos[0])
 
-    def test_ver_lista_con_sesion(self):
-        vista = VistaFalsa()
-        GestionClientesControlador(vista, SesionFalsa()).abrir_lista_clientes()
-        self.assertEqual(vista.acciones, ["abrir_lista"])
+    def test_consultar_abre_la_consulta_de_clientes(self):
+        for rol in ["administrador", "barbero", "peluquero"]:
+            with self.subTest(rol=rol):
+                vista = VistaFalsa()
+                GestionClientesControlador(vista, SesionFalsa(rol=rol)).abrir_consulta_clientes()
+                self.assertEqual(vista.acciones, ["abrir_consulta"])
 
-    def test_ver_lista_sin_sesion_pide_iniciar_sesion(self):
+    def test_consultar_sin_sesion_pide_iniciar_sesion(self):
         vista = VistaFalsa()
-        GestionClientesControlador(vista, SesionFalsa(id_usuario=None)).abrir_lista_clientes()
+        GestionClientesControlador(vista, SesionFalsa(id_usuario=None)).abrir_consulta_clientes()
         self.assertEqual(vista.acciones, ["solicitar_inicio_sesion"])
+
+    def test_consultar_con_rol_desconocido_es_rechazado(self):
+        vista = VistaFalsa()
+        GestionClientesControlador(vista, SesionFalsa(rol="invitado")).abrir_consulta_clientes()
+        self.assertEqual(vista.acciones, [])
+        self.assertIn("consultar", vista.avisos[0])
 
     def test_volver_al_panel(self):
         vista = VistaFalsa()

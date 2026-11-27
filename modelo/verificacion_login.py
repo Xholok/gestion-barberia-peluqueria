@@ -21,7 +21,8 @@ class VerificacionLogin:
                 user="root",
                 password="",
                 database="barberia",
-                use_pure=True
+                use_pure=True,
+                sql_mode="STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION"
             )
             cursor = conexion.cursor()
 

@@ -1,0 +1,39 @@
+@startuml estados_reserva
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+}
+hide empty description
+
+[*] --> Pendiente : Crear reserva\n(siempre nace así)
+
+Pendiente --> Confirmada : Confirmar en la agenda del inicio\n(solo el mismo día de la reserva)
+Pendiente --> NoAsistio : AUTOMÁTICO: llegó la hora de inicio\ny pasó el tiempo de espera
+Pendiente --> Cancelada : Cancelar (próximamente)
+
+Confirmada --> EnProceso : AUTOMÁTICO: hora de inicio
+Confirmada --> Cancelada : Cancelar (próximamente)
+EnProceso --> Finalizada : AUTOMÁTICO: hora de fin
+
+state "No asistió" as NoAsistio
+state "En proceso" as EnProceso
+
+NoAsistio --> [*]
+Finalizada --> [*]
+Cancelada --> [*]
+
+note right of NoAsistio
+  Tiempo de espera = minutos libres después
+  del turno (hasta el siguiente turno, el
+  almuerzo o el cierre), mínimo 10 y máximo 30.
+  "No asistió" y "Cancelada" liberan el horario.
+end note
+
+note left of EnProceso
+  Lo automático lo hace el programa
+  cada minuto mientras está abierto,
+  y al abrirse pone al día lo que
+  pasó mientras estuvo cerrado.
+end note
+@enduml

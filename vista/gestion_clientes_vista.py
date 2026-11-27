@@ -3,7 +3,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMessageBox
 )
 
-from vista.login_vista import crear_imagen
+from vista.tarjeta_opcion import TarjetaOpcion
 
 SVG_REGISTRAR = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
@@ -13,22 +13,7 @@ SVG_REGISTRAR = (
     '<path d="M19 8 V14 M16 11 H22"/>'
     '</svg>'
 )
-SVG_ELIMINAR = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
-    'stroke="COLOR" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
-    '<circle cx="9" cy="8" r="3.4"/>'
-    '<path d="M2.5 20 C2.5 16.5 5.4 14.2 9 14.2 C12.6 14.2 15.5 16.5 15.5 20"/>'
-    '<path d="M16 11 H22"/>'
-    '</svg>'
-)
-SVG_MODIFICAR = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
-    'stroke="COLOR" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
-    '<path d="M4 20 L8 19 L19.5 7.5 A2.1 2.1 0 0 0 16.5 4.5 L5 16 Z"/>'
-    '<path d="M14.5 6.5 L17.5 9.5"/>'
-    '</svg>'
-)
-SVG_BUSCAR = (
+SVG_CONSULTAR = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
     'stroke="COLOR" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
     '<circle cx="10.5" cy="10.5" r="6"/>'
@@ -36,65 +21,25 @@ SVG_BUSCAR = (
     '</svg>'
 )
 
-
-class TarjetaOpcion(QPushButton):
-    """
-    Clase: TarjetaOpcion
-    Descripción: Es un botón grande con un icono, un título y una descripción.
-    Si no está habilitado se ve apagado y no responde a los clics.
-    """
-
-    def __init__(self, codigo_svg, titulo, descripcion, habilitada):
-        super().__init__()
-        self.setObjectName("tarjetaOpcion")
-        self.setFixedHeight(230)
-        self.setMinimumWidth(200)
-        self.setEnabled(habilitada)
-
-        if habilitada:
-            color_icono = "#FFFFFF"
-            nombre_titulo = "tituloOpcion"
-            nombre_descripcion = "descripcionOpcion"
-            self.setCursor(Qt.CursorShape.PointingHandCursor)
-        else:
-            color_icono = "#94A3B8"
-            nombre_titulo = "tituloOpcionApagado"
-            nombre_descripcion = "descripcionOpcionApagada"
-
-        icono = QLabel()
-        icono.setPixmap(crear_imagen(codigo_svg.replace("COLOR", color_icono), 56))
-
-        etiqueta_titulo = QLabel(titulo)
-        etiqueta_titulo.setObjectName(nombre_titulo)
-        etiqueta_titulo.setWordWrap(True)
-
-        etiqueta_descripcion = QLabel(descripcion)
-        etiqueta_descripcion.setObjectName(nombre_descripcion)
-        etiqueta_descripcion.setWordWrap(True)
-
-        diseno = QVBoxLayout(self)
-        diseno.setContentsMargins(20, 20, 20, 20)
-        diseno.setSpacing(10)
-        diseno.addStretch()
-        for elemento in (icono, etiqueta_titulo, etiqueta_descripcion):
-            elemento.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            elemento.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-            diseno.addWidget(elemento)
-        diseno.addStretch()
+COLORES_REGISTRAR = ("#15803D", "#16A34A", "#166534")
+COLORES_CONSULTAR = ("#1D4ED8", "#2563EB", "#1E40AF")
+ANCHO_TARJETA = 300
 
 
 class GestionClientesVista(QWidget):
     """
     Clase: GestionClientesVista
-    Descripción: Es la pantalla del módulo de clientes. Muestra las opciones
-    (registrar, eliminar, modificar y buscar) y un botón para volver al panel.
-    Por ahora están habilitadas registrar cliente y buscar / ver la lista.
+    Descripción: Es la pantalla del módulo de clientes. Muestra dos opciones,
+    cada una con su color: registrar cliente y consultar clientes. Modificar
+    y eliminar no tienen botón propio: se hacen desde Consultar clientes,
+    después de elegir al cliente (siempre hay que buscarlo primero).
+    También tiene un botón para volver al panel.
     """
 
     volver_solicitado = Signal()
     registro_cliente_solicitado = Signal()
     inicio_sesion_solicitado = Signal()
-    lista_clientes_solicitada = Signal()
+    consulta_clientes_solicitada = Signal()
 
     def __init__(self):
         super().__init__()
@@ -117,24 +62,21 @@ class GestionClientesVista(QWidget):
         subtitulo.setObjectName("subtituloPantalla")
 
         self.__tarjeta_registrar = TarjetaOpcion(
-            SVG_REGISTRAR, "Registrar cliente", "Agregar un cliente nuevo", True
+            SVG_REGISTRAR, "Registrar cliente", "Agregar un cliente nuevo", True,
+            COLORES_REGISTRAR
         )
-        self.__tarjeta_eliminar = TarjetaOpcion(
-            SVG_ELIMINAR, "Eliminar cliente", "Próximamente", False
+        self.__tarjeta_consultar = TarjetaOpcion(
+            SVG_CONSULTAR, "Consultar clientes", "Ver, modificar o eliminar un cliente", True,
+            COLORES_CONSULTAR
         )
-        self.__tarjeta_modificar = TarjetaOpcion(
-            SVG_MODIFICAR, "Modificar cliente", "Próximamente", False
-        )
-        self.__tarjeta_buscar = TarjetaOpcion(
-            SVG_BUSCAR, "Buscar cliente / ver lista", "Ver los clientes registrados", True
-        )
+        self.__tarjeta_registrar.setFixedWidth(ANCHO_TARJETA)
+        self.__tarjeta_consultar.setFixedWidth(ANCHO_TARJETA)
 
         fila_opciones = QHBoxLayout()
         fila_opciones.setSpacing(20)
         fila_opciones.addWidget(self.__tarjeta_registrar)
-        fila_opciones.addWidget(self.__tarjeta_eliminar)
-        fila_opciones.addWidget(self.__tarjeta_modificar)
-        fila_opciones.addWidget(self.__tarjeta_buscar)
+        fila_opciones.addWidget(self.__tarjeta_consultar)
+        fila_opciones.addStretch()
 
         barra_superior = QHBoxLayout()
         barra_superior.addWidget(boton_volver)
@@ -154,7 +96,7 @@ class GestionClientesVista(QWidget):
 
         boton_volver.clicked.connect(self.__al_presionar_volver)
         self.__tarjeta_registrar.clicked.connect(self.__al_presionar_registrar)
-        self.__tarjeta_buscar.clicked.connect(self.__al_presionar_buscar)
+        self.__tarjeta_consultar.clicked.connect(self.__al_presionar_consultar)
 
     def __aplicar_estilo(self):
         self.setStyleSheet("""
@@ -174,29 +116,6 @@ class GestionClientesVista(QWidget):
             #subtituloPantalla {
                 background: transparent; color: #CBD5E1; font-size: 14px;
             }
-            #tarjetaOpcion {
-                background-color: #C2410C; border: none; border-radius: 12px;
-            }
-            #tarjetaOpcion:hover { background-color: #D14E14; }
-            #tarjetaOpcion:pressed { background-color: #A5350A; }
-            #tarjetaOpcion:disabled {
-                background-color: rgba(255, 255, 255, 22);
-                border: 1px solid rgba(255, 255, 255, 40);
-            }
-            #tituloOpcion {
-                background: transparent; color: #FFFFFF;
-                font-size: 18px; font-weight: bold;
-            }
-            #descripcionOpcion {
-                background: transparent; color: #FFE8DA; font-size: 13px;
-            }
-            #tituloOpcionApagado {
-                background: transparent; color: #94A3B8;
-                font-size: 18px; font-weight: bold;
-            }
-            #descripcionOpcionApagada {
-                background: transparent; color: #7C8A9C; font-size: 13px;
-            }
         """)
 
     def asignar_controlador(self, controlador):
@@ -208,8 +127,8 @@ class GestionClientesVista(QWidget):
     def __al_presionar_registrar(self):
         self.__controlador.abrir_registro_cliente()
 
-    def __al_presionar_buscar(self):
-        self.__controlador.abrir_lista_clientes()
+    def __al_presionar_consultar(self):
+        self.__controlador.abrir_consulta_clientes()
 
     def volver_al_panel(self):
         self.volver_solicitado.emit()
@@ -220,8 +139,8 @@ class GestionClientesVista(QWidget):
     def solicitar_inicio_sesion(self):
         self.inicio_sesion_solicitado.emit()
 
-    def abrir_lista(self):
-        self.lista_clientes_solicitada.emit()
+    def abrir_consulta(self):
+        self.consulta_clientes_solicitada.emit()
 
     def mostrar_aviso(self, mensaje):
         QMessageBox.information(self, "Gestión de clientes", mensaje)
