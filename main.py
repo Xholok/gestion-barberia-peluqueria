@@ -15,6 +15,7 @@ from vista.consulta_clientes_vista import ConsultaClientesVista
 from vista.modificar_cliente_vista import ModificarClienteVista
 from vista.gestion_reservas_vista import GestionReservasVista
 from vista.crear_reserva_vista import CrearReservaVista
+from vista.recursos import icono_aplicacion
 from controlador.login_controlador import LoginControlador
 from controlador.panel_principal_controlador import PanelPrincipalControlador
 from controlador.gestion_clientes_controlador import GestionClientesControlador
@@ -53,8 +54,20 @@ def base_de_datos_al_dia():
     return False
 
 
+def mostrar_icono_en_barra_de_tareas():
+    """
+    En Windows, al ejecutar con Python la barra de tareas muestra el icono de
+    Python. Con un identificador propio muestra el logo de la barbería.
+    """
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Barberia.GestionReservas")
+
+
 def main():
+    mostrar_icono_en_barra_de_tareas()
     app = QApplication(sys.argv)
+    app.setWindowIcon(icono_aplicacion())
 
     if not base_de_datos_al_dia():
         sys.exit(1)
@@ -272,4 +285,4 @@ def main():
     sys.exit(app.exec())
 
 if __name__ == "__main__":
-    main()
+    main()

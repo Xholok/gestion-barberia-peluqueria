@@ -150,6 +150,9 @@ pyinstaller Barberia.spec
 ```
 
 El archivo `.spec` ya incluye `mysql.connector` y `phonenumbers`, que PyInstaller no encuentra solo.
+También incluye la carpeta `recursos/` y pone `recursos/logo.ico` como icono del `.exe`.
+
+El programa queda en `dist/Barberia/`: se abre con `Barberia.exe` y necesita la carpeta `_internal` que está a su lado (para compartirlo, se copia la carpeta `Barberia` completa). MySQL (XAMPP) debe estar encendido.
 
 ## Seguridad y datos personales
 

@@ -292,3 +292,51 @@ Se borran: `vista/lista_clientes_vista.py`, `controlador/lista_clientes_controla
 - [x] md HU-01 (sin vinculación, teléfono internacional).
 - [x] Diagrama de clases (Reserva asociada a Persona).
 - [ ] Análisis HU-01 y CU-001 (.docx) y Excel: quitar la vinculación y el teléfono de 10 dígitos.
+
+## 2026-11-27 — Backlog en Jira (proyecto GES)
+
+- Se crearon los sprints **GES Sprint 2** (6–13 nov, «Terminar registrar cliente y consultar clientes») y **GES Sprint 3** (13–27 nov, «Modificar y eliminar cliente, teléfono internacional, crear reserva, agenda del día y estados automáticos»).
+- Sprint 2: GES-11 a GES-21, GES-23 a GES-27 (registrar cliente) y GES-29 a GES-32 (consultar clientes).
+- Sprint 3: GES-22, GES-33 a GES-44 (clientes: teléfono internacional, no duplicar usuarios, modificar, desactivar/reactivar, eliminar definitivo, integridad de la BD) y GES-45 a GES-74 (Crear reserva RF-25 a RF-47 ajustados, RNF-06, agenda del día, estados automáticos, «No asistió»).
+- Todo quedó en «Por hacer»; no se cambió ningún estado ni se iniciaron o cerraron sprints.
+- GES-8 y GES-9 (teléfono de 10 dígitos que empieza por 3) quedan reemplazados por GES-33; se dejan en revisión para que el equipo decida.
+- Pendiente: RNF-04 y RNF-05 de la plantilla no se subieron porque no se tenía su texto exacto.
+
+## 2026-11-27 (2) — Ajuste del backlog en Jira
+
+- GES-8 y GES-9 cerrados con comentario «reemplazado por GES-33».
+- Los requisitos de registrar cliente (GES-11 a 21, 23 a 27) volvieron al Sprint 1, donde estaban.
+- Sprint 2 queda solo con Consultar clientes (GES-29 a 32), objetivo «Consultar clientes».
+- Sprint 3 se compactó de 43 a 19 historias (GES-22 y GES-33 a 50), uniendo requisitos que estaban muy partidos; se quitaron los que eran obvios (p. ej. «guardar en MySQL»).
+- GES-51 a GES-74 sobran: quedaron en el backlog para borrarlos desde Jira.
+
+## 2026-11-27 (3) — Diagramas y exposición de avance
+
+- Diagrama de clases general corregido (`docs/diagramas/diagrama_clases.puml`):
+  - Se quitaron las subclases Administrador, Barbero y Peluquero: no tenían atributos ni acciones propias, solo cambiaban permisos. El rol queda como atributo del usuario (clase Rol con sus permisos), igual que en la base de datos.
+  - Persona es cliente **o** usuario ({xor}): un usuario no se registra como cliente. La reserva va a nombre de la persona.
+  - Se quitó `activo` de Usuario (no existe en la BD) y se actualizaron los estados de la reserva.
+- Casos de uso y secuencia para Consultar clientes y Crear reserva (4 diagramas nuevos).
+- Presentación de avance (12 diapositivas) para exponer los Sprints 2 y 3.
+
+## 2026-12-01 — Verificación de «No asistió» y diagrama de clases ordenado
+
+- Simulación contra MariaDB real con reloj fijo: Pendiente pasa a «No asistió» en el minuto exacto (espera 15 min con hueco de 15; 10 min con turno pegado; 30 min con la tarde libre), el horario queda libre de nuevo, al abrir al día siguiente se pone todo al día y una segunda llamada no cambia nada. Todo correcto.
+- Diagrama de clases reorganizado: líneas sin cruces innecesarios, `{xor}` en las dos asociaciones «es» de Persona y explicado en la leyenda.
+- Pruebas automáticas: 248 (se quitaron las 2 de la pantalla vieja de lista de clientes). Corregido en la exposición.
+
+## 2026-12-01 (2) — Dos sprints y diagramas limpios
+
+- Jira pasa a dos sprints (lo que pide el profesor):
+  - Sprint 1 (30 oct – 6 nov): registrar cliente y la primera parte de consultar clientes (GES-29 a 32: búsqueda y detalle).
+  - Sprint 2 (6 – 27 nov): terminar consultar clientes (modificar, desactivar, eliminar), teléfono internacional y crear reserva con agenda y estados (GES-22, GES-33 a 50).
+  - GES Sprint 3 quedó vacío; se borra desde Jira.
+- Diagramas sin textos ajenos al esquema: sin leyenda en el de clases, sin «(precondición…)» en los casos de uso y sin «(espera 300 ms)» en la secuencia.
+- Exposición: se quitó «Cómo sabemos que funciona» (se dirá de palabra) y los textos bajo los diagramas; portada y recorrido hablan de Sprint 1 y Sprint 2.
+
+## 2026-12-03 — Logo y ejecutable
+
+- Logo de la barbería en `recursos/logo.png` y `recursos/logo.ico` (tamaños de 16 a 256 px).
+- `vista/recursos.py`: encuentra los recursos tanto con `python main.py` como dentro del `.exe` (`sys._MEIPASS`).
+- `main.py`: todas las ventanas usan el logo como icono; en Windows también la barra de tareas.
+- `Barberia.spec`: copia `recursos/` y usa el logo como icono del `.exe`. Se deja de ignorar en git para que el equipo pueda generar el mismo ejecutable.
