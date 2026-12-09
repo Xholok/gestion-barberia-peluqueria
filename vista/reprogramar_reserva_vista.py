@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
 )
 
 from vista.selector_horas import SelectorHoras
+from vista.fondo_imagen import FondoImagen, CAPA_TRABAJO
 
 COLOR_PRINCIPAL = "#4D7C0F"
 CAMPOS_CITA = [
@@ -31,6 +32,7 @@ class ReprogramarReservaVista(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.__fondo = FondoImagen("gestion_reservas.jpg", CAPA_TRABAJO)
         self.__controlador = None
         self.__fecha_inicial = None
 
@@ -249,6 +251,11 @@ class ReprogramarReservaVista(QWidget):
     # ------------------------------------------------------------------
     # Eventos de la pantalla
     # ------------------------------------------------------------------
+    def paintEvent(self, evento):
+        """Pinta la foto de fondo del módulo; si no la encuentra, queda el fondo de color."""
+        if not self.__fondo.pintar(self):
+            super().paintEvent(evento)
+
     def asignar_controlador(self, controlador):
         self.__controlador = controlador
 

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
 )
 
 from vista.tarjeta_opcion import TarjetaOpcion
+from vista.fondo_imagen import FondoImagen
 
 SVG_CREAR = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
@@ -43,6 +44,7 @@ class GestionReservasVista(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.__fondo = FondoImagen("gestion_reservas.jpg")
         self.__controlador = None
 
         self.setObjectName("GestionReservas")
@@ -111,6 +113,11 @@ class GestionReservasVista(QWidget):
         boton_volver.clicked.connect(self.__al_presionar_volver)
         self.__tarjeta_crear.clicked.connect(self.__al_presionar_crear)
         self.__tarjeta_cancelar.clicked.connect(self.__al_presionar_cancelar)
+
+    def paintEvent(self, evento):
+        """Pinta la foto de fondo; si no la encuentra, queda el fondo de color."""
+        if not self.__fondo.pintar(self):
+            super().paintEvent(evento)
 
     def asignar_controlador(self, controlador):
         self.__controlador = controlador

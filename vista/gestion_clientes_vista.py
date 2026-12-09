@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
 )
 
 from vista.tarjeta_opcion import TarjetaOpcion
+from vista.fondo_imagen import FondoImagen
 
 SVG_REGISTRAR = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
@@ -43,6 +44,7 @@ class GestionClientesVista(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.__fondo = FondoImagen("gestion_clientes.jpg")
         self.__controlador = None
 
         self.setObjectName("GestionClientes")
@@ -118,6 +120,11 @@ class GestionClientesVista(QWidget):
             }
         """)
 
+    def paintEvent(self, evento):
+        """Pinta la foto de fondo; si no la encuentra, queda el fondo de color."""
+        if not self.__fondo.pintar(self):
+            super().paintEvent(evento)
+
     def asignar_controlador(self, controlador):
         self.__controlador = controlador
 
@@ -143,4 +150,4 @@ class GestionClientesVista(QWidget):
         self.consulta_clientes_solicitada.emit()
 
     def mostrar_aviso(self, mensaje):
-        QMessageBox.information(self, "Gestión de clientes", mensaje)
+        QMessageBox.information(self, "Gestión de clientes", mensaje)

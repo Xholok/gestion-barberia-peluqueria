@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
 )
 
 from vista.formulario_cliente import FormularioCliente
+from vista.fondo_imagen import FondoImagen, CAPA_TRABAJO
 
 ANCHO_CONTENIDO = 820
 
@@ -21,6 +22,7 @@ class PantallaFormularioCliente(QWidget):
                  texto_subtitulo, texto_boton, color_principal, color_hover,
                  color_presionado, pide_autorizacion):
         super().__init__()
+        self.__fondo = FondoImagen("gestion_clientes.jpg", CAPA_TRABAJO)
         self._controlador = None
 
         self.setObjectName(nombre_objeto)
@@ -178,6 +180,11 @@ class PantallaFormularioCliente(QWidget):
     # ------------------------------------------------------------------
     # Lo que comparten las pantallas hijas
     # ------------------------------------------------------------------
+    def paintEvent(self, evento):
+        """Pinta la foto de fondo del módulo; si no la encuentra, queda el fondo de color."""
+        if not self.__fondo.pintar(self):
+            super().paintEvent(evento)
+
     def asignar_controlador(self, controlador):
         self._controlador = controlador
 

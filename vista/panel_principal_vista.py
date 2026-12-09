@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
 )
 
 from vista.login_vista import crear_imagen, SVG_AVATAR
+from vista.fondo_imagen import FondoImagen
 
 SVG_CALENDARIO = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
@@ -73,6 +74,7 @@ class PanelPrincipalVista(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.__fondo = FondoImagen("inicio.jpg")
         self.__controlador = None
         self.__ya_se_mostro = False
 
@@ -266,6 +268,11 @@ class PanelPrincipalVista(QWidget):
             }
         """)
 
+    def paintEvent(self, evento):
+        """Pinta la foto de fondo; si no la encuentra, queda el fondo de color."""
+        if not self.__fondo.pintar(self):
+            super().paintEvent(evento)
+
     def asignar_controlador(self, controlador):
         self.__controlador = controlador
 
@@ -370,4 +377,4 @@ class PanelPrincipalVista(QWidget):
 
     def __al_presionar_confirmar(self):
         boton = self.sender()
-        self.__controlador.confirmar_turno(boton.property("id_reserva"))
+        self.__controlador.confirmar_turno(boton.property("id_reserva"))

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from vista.login_vista import crear_imagen
+from vista.fondo_imagen import FondoImagen, CAPA_TRABAJO
 
 SVG_LUPA = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
@@ -35,6 +36,7 @@ class CrearReservaVista(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.__fondo = FondoImagen("gestion_reservas.jpg", CAPA_TRABAJO)
         self.__controlador = None
         self.__id_persona = None
         self.__hora_elegida = None
@@ -521,6 +523,11 @@ class CrearReservaVista(QWidget):
     # ------------------------------------------------------------------
     # Eventos de la pantalla
     # ------------------------------------------------------------------
+    def paintEvent(self, evento):
+        """Pinta la foto de fondo del módulo; si no la encuentra, queda el fondo de color."""
+        if not self.__fondo.pintar(self):
+            super().paintEvent(evento)
+
     def asignar_controlador(self, controlador):
         self.__controlador = controlador
 
