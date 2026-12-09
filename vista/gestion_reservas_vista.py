@@ -22,7 +22,7 @@ SVG_CANCELAR = (
     '</svg>'
 )
 COLORES_CREAR = ("#4D7C0F", "#5B8F12", "#3F6A0C")
-COLORES_APAGADO = ("#4D7C0F", "#4D7C0F", "#4D7C0F")
+COLORES_CANCELAR = ("#B45309", "#C2610C", "#9A4507")
 ANCHO_TARJETA = 300
 
 
@@ -30,7 +30,7 @@ class GestionReservasVista(QWidget):
     """
     Clase: GestionReservasVista
     Descripción: Es la pantalla del módulo de reservas. Tiene Crear reserva
-    y, apagada como "Próximamente", Cancelar o reprogramar. La agenda del día
+    y Cancelar o reprogramar. La agenda del día
     (ver y confirmar los turnos de hoy) está en el panel principal, y cerrar
     un turno no hace falta: el programa lo finaliza solo a su hora.
     Tiene un botón para volver al panel.
@@ -38,6 +38,7 @@ class GestionReservasVista(QWidget):
 
     volver_solicitado = Signal()
     crear_reserva_solicitada = Signal()
+    cancelar_reprogramar_solicitada = Signal()
     inicio_sesion_solicitado = Signal()
 
     def __init__(self):
@@ -62,16 +63,16 @@ class GestionReservasVista(QWidget):
         self.__tarjeta_crear = TarjetaOpcion(
             SVG_CREAR, "Crear reserva", "Apartar un turno sin cruces", True, COLORES_CREAR
         )
-        tarjeta_cancelar = TarjetaOpcion(
-            SVG_CANCELAR, "Cancelar o reprogramar", "Próximamente", False, COLORES_APAGADO
+        self.__tarjeta_cancelar = TarjetaOpcion(
+            SVG_CANCELAR, "Cancelar o reprogramar", "Mover o cancelar citas activas", True, COLORES_CANCELAR
         )
         self.__tarjeta_crear.setFixedWidth(ANCHO_TARJETA)
-        tarjeta_cancelar.setFixedWidth(ANCHO_TARJETA)
+        self.__tarjeta_cancelar.setFixedWidth(ANCHO_TARJETA)
 
         fila_opciones = QHBoxLayout()
         fila_opciones.setSpacing(20)
         fila_opciones.addWidget(self.__tarjeta_crear)
-        fila_opciones.addWidget(tarjeta_cancelar)
+        fila_opciones.addWidget(self.__tarjeta_cancelar)
         fila_opciones.addStretch()
 
         barra_superior = QHBoxLayout()
@@ -109,6 +110,7 @@ class GestionReservasVista(QWidget):
 
         boton_volver.clicked.connect(self.__al_presionar_volver)
         self.__tarjeta_crear.clicked.connect(self.__al_presionar_crear)
+        self.__tarjeta_cancelar.clicked.connect(self.__al_presionar_cancelar)
 
     def asignar_controlador(self, controlador):
         self.__controlador = controlador
@@ -119,11 +121,17 @@ class GestionReservasVista(QWidget):
     def __al_presionar_crear(self):
         self.__controlador.abrir_crear_reserva()
 
+    def __al_presionar_cancelar(self):
+        self.__controlador.abrir_cancelar_reprogramar()
+
     def volver_al_panel(self):
         self.volver_solicitado.emit()
 
     def abrir_crear_reserva(self):
         self.crear_reserva_solicitada.emit()
+
+    def abrir_cancelar_reprogramar(self):
+        self.cancelar_reprogramar_solicitada.emit()
 
     def solicitar_inicio_sesion(self):
         self.inicio_sesion_solicitado.emit()

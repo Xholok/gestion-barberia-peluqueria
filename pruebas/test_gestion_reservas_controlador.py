@@ -32,6 +32,24 @@ class PruebasGestionReservasControlador(unittest.TestCase):
         self.assertEqual(vista.acciones, [])
         self.assertIn("Acceso denegado", vista.avisos[0])
 
+    def test_los_tres_roles_pueden_cancelar_o_reprogramar(self):
+        for rol in ["administrador", "barbero", "peluquero"]:
+            with self.subTest(rol=rol):
+                vista = VistaFalsa()
+                GestionReservasControlador(vista, SesionFalsa(rol=rol)).abrir_cancelar_reprogramar()
+                self.assertEqual(vista.acciones, ["abrir_cancelar_reprogramar"])
+
+    def test_cancelar_o_reprogramar_sin_sesion(self):
+        vista = VistaFalsa()
+        GestionReservasControlador(vista, SesionFalsa(id_usuario=None)).abrir_cancelar_reprogramar()
+        self.assertEqual(vista.acciones, ["solicitar_inicio_sesion"])
+
+    def test_cancelar_o_reprogramar_rol_desconocido(self):
+        vista = VistaFalsa()
+        GestionReservasControlador(vista, SesionFalsa(rol="invitado")).abrir_cancelar_reprogramar()
+        self.assertEqual(vista.acciones, [])
+        self.assertIn("cancelar ni reprogramar", vista.avisos[0])
+
     def test_volver_al_panel(self):
         vista = VistaFalsa()
         GestionReservasControlador(vista, SesionFalsa()).volver_al_panel()

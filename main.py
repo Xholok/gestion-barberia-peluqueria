@@ -15,6 +15,8 @@ from vista.consulta_clientes_vista import ConsultaClientesVista
 from vista.modificar_cliente_vista import ModificarClienteVista
 from vista.gestion_reservas_vista import GestionReservasVista
 from vista.crear_reserva_vista import CrearReservaVista
+from vista.cancelar_reprogramar_vista import CancelarReprogramarVista
+from vista.reprogramar_reserva_vista import ReprogramarReservaVista
 from vista.recursos import icono_aplicacion
 from controlador.login_controlador import LoginControlador
 from controlador.panel_principal_controlador import PanelPrincipalControlador
@@ -24,6 +26,8 @@ from controlador.consulta_clientes_controlador import ConsultaClientesControlado
 from controlador.modificar_cliente_controlador import ModificarClienteControlador
 from controlador.gestion_reservas_controlador import GestionReservasControlador
 from controlador.crear_reserva_controlador import CrearReservaControlador
+from controlador.cancelar_reprogramar_controlador import CancelarReprogramarControlador
+from controlador.reprogramar_reserva_controlador import ReprogramarReservaControlador
 from controlador.actualizacion_estados_reservas import ActualizacionEstadosReservas
 
 # Cada cuánto el programa revisa los estados de las reservas (1 minuto).
@@ -90,9 +94,15 @@ def main():
                 actualizador.actualizar()
             except ConnectionError:
                 return
-        crear_reserva = ventanas.get("crear_reserva")
-        if crear_reserva is not None and crear_reserva.isVisible():
-            ventanas["controlador_crear_reserva"].refrescar()
+        pantallas_que_se_refrescan = [
+            ("crear_reserva", "controlador_crear_reserva"),
+            ("cancelar_reprogramar", "controlador_cancelar_reprogramar"),
+            ("reprogramar_reserva", "controlador_reprogramar_reserva")
+        ]
+        for nombre_vista, nombre_controlador in pantallas_que_se_refrescan:
+            vista = ventanas.get(nombre_vista)
+            if vista is not None and vista.isVisible():
+                ventanas[nombre_controlador].refrescar()
 
     temporizador = QTimer()
     temporizador.setInterval(INTERVALO_ACTUALIZACION_MS)
@@ -207,6 +217,7 @@ def main():
         vista_gestion.asignar_controlador(controlador_gestion)
         vista_gestion.volver_solicitado.connect(volver_al_panel_desde_reservas)
         vista_gestion.crear_reserva_solicitada.connect(abrir_crear_reserva)
+        vista_gestion.cancelar_reprogramar_solicitada.connect(abrir_cancelar_reprogramar)
         vista_gestion.inicio_sesion_solicitado.connect(pedir_inicio_sesion)
 
         ventanas["gestion_reservas"] = vista_gestion
@@ -240,6 +251,49 @@ def main():
         ventanas["gestion_reservas"].setGeometry(ventanas["crear_reserva"].geometry())
         ventanas["gestion_reservas"].show()
         ventanas["crear_reserva"].close()
+
+    def abrir_cancelar_reprogramar():
+        vista_citas = CancelarReprogramarVista()
+        controlador_citas = CancelarReprogramarControlador(vista_citas, ReservaModelo(), sesion)
+        vista_citas.asignar_controlador(controlador_citas)
+        vista_citas.volver_solicitado.connect(volver_de_cancelar_reprogramar)
+        vista_citas.reprogramar_solicitado.connect(abrir_reprogramar_reserva)
+        if controlador_citas.preparar():
+            vista_citas.buscar_inicial()
+
+        ventanas["cancelar_reprogramar"] = vista_citas
+        ventanas["controlador_cancelar_reprogramar"] = controlador_citas
+
+        vista_citas.setGeometry(ventanas["gestion_reservas"].geometry())
+        vista_citas.show()
+        ventanas["gestion_reservas"].hide()
+
+    def volver_de_cancelar_reprogramar():
+        ventanas["gestion_reservas"].setGeometry(ventanas["cancelar_reprogramar"].geometry())
+        ventanas["gestion_reservas"].show()
+        ventanas["cancelar_reprogramar"].close()
+
+    def abrir_reprogramar_reserva(id_reserva):
+        vista_reprogramar = ReprogramarReservaVista()
+        controlador_reprogramar = ReprogramarReservaControlador(vista_reprogramar, ReservaModelo(), sesion)
+        vista_reprogramar.asignar_controlador(controlador_reprogramar)
+        vista_reprogramar.volver_solicitado.connect(volver_de_reprogramar)
+        if not controlador_reprogramar.cargar(id_reserva):
+            ventanas["controlador_cancelar_reprogramar"].refrescar()
+            return
+
+        ventanas["reprogramar_reserva"] = vista_reprogramar
+        ventanas["controlador_reprogramar_reserva"] = controlador_reprogramar
+
+        vista_reprogramar.setGeometry(ventanas["cancelar_reprogramar"].geometry())
+        vista_reprogramar.show()
+        ventanas["cancelar_reprogramar"].hide()
+
+    def volver_de_reprogramar():
+        ventanas["cancelar_reprogramar"].setGeometry(ventanas["reprogramar_reserva"].geometry())
+        ventanas["controlador_cancelar_reprogramar"].refrescar()
+        ventanas["cancelar_reprogramar"].show()
+        ventanas["reprogramar_reserva"].close()
 
     def abrir_registro_desde_reserva():
         vista_registro = RegistroClienteVista("Volver a Crear reserva")

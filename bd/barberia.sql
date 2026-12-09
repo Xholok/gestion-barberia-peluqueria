@@ -99,7 +99,8 @@ CREATE TABLE horario_laboral (
 -- programa la mueve solo: Confirmada -> En proceso (a la hora de inicio) ->
 -- Finalizada (a la hora de fin). Si a la hora de inicio sigue Pendiente, se
 -- espera un margen; si el cliente no llega, pasa a "No asistió" y libera el
--- horario. Cancelada queda para la futura función de cancelar.
+-- horario. Una cita Pendiente o Confirmada se puede cancelar (con su motivo)
+-- o reprogramar (cambia fecha y hora y vuelve a quedar Pendiente).
 CREATE TABLE reserva (
   id_reserva INT AUTO_INCREMENT PRIMARY KEY,
   id_persona INT NOT NULL,
@@ -112,10 +113,14 @@ CREATE TABLE reserva (
     NOT NULL DEFAULT 'Pendiente',
   fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   id_usuario_creador INT NOT NULL,
+  motivo_cancelacion VARCHAR(200) NULL,
+  fecha_cancelacion DATETIME NULL,
+  id_usuario_cancela INT NULL,
   FOREIGN KEY (id_persona) REFERENCES persona(id_persona),
   FOREIGN KEY (id_usuario_responsable) REFERENCES usuario(id_usuario),
   FOREIGN KEY (id_servicio) REFERENCES servicio(id_servicio),
   FOREIGN KEY (id_usuario_creador) REFERENCES usuario(id_usuario),
+  FOREIGN KEY (id_usuario_cancela) REFERENCES usuario(id_usuario),
   CONSTRAINT chk_reserva_horas CHECK (hora_inicio < hora_fin),
   INDEX idx_reserva_responsable_fecha (id_usuario_responsable, fecha, hora_inicio),
   INDEX idx_reserva_persona_fecha (id_persona, fecha),
@@ -141,4 +146,4 @@ CREATE TABLE version_bd (
   numero INT PRIMARY KEY,
   fecha_aplicada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-INSERT INTO version_bd (numero) VALUES (5);
+INSERT INTO version_bd (numero) VALUES (6);

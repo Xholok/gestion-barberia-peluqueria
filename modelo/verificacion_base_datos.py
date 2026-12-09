@@ -11,7 +11,9 @@ ACTUALIZACIONES_CON_VERSION = [
     (4, "bd/actualizacion_04_horario_9_a_9.sql",
      "falta el horario de 9 a. m. a 9 p. m. con almuerzo de 12 a 2 y las duraciones nuevas"),
     (5, "bd/actualizacion_05_estados_automaticos.sql",
-     "faltan los estados En proceso y Finalizada de las reservas")
+     "faltan los estados En proceso y Finalizada de las reservas"),
+    (6, "bd/actualizacion_06_cancelar_reprogramar.sql",
+     "falta guardar el motivo, la fecha y el usuario de cada cancelación")
 ]
 
 

@@ -4,7 +4,9 @@ from unittest import mock
 
 import mysql.connector
 
-from modelo.reserva_modelo import ReservaModelo, HorarioOcupadoError, ResponsableNoValidoError
+from modelo.reserva_modelo import (
+    ReservaModelo, HorarioOcupadoError, ResponsableNoValidoError, CitaNoModificableError
+)
 
 
 class PruebasReservaModelo(unittest.TestCase):
@@ -138,6 +140,94 @@ class PruebasReservaModelo(unittest.TestCase):
         with mock.patch("mysql.connector.connect", side_effect=falla):
             with self.assertRaises(ConnectionError):
                 self.modelo.listar_servicios_habilitados()
+
+
+    # ---------------- Cancelar y reprogramar ----------------
+    def test_citas_activas_solo_pendientes_y_confirmadas_en_el_rango(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.fetchall.return_value = [(
+            5, date(2026, 12, 14), timedelta(hours=9), timedelta(hours=10), "Pendiente",
+            "Ana", "Gómez", "+573004445566", "Corte", "David", "Romero", 2
+        )]
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            citas = self.modelo.listar_citas_activas("", date(2026, 12, 14), date(2026, 12, 20), None, 200)
+        consulta, parametros = cursor.execute.call_args[0]
+        self.assertIn("r.estado IN ('Pendiente', 'Confirmada')", consulta)
+        self.assertIn("r.fecha BETWEEN %s AND %s", consulta)
+        self.assertNotIn("r.id_usuario_responsable = %s", consulta)
+        self.assertEqual(parametros, (date(2026, 12, 14), date(2026, 12, 20), 200))
+        self.assertEqual(citas[0]["cliente"], "Ana Gómez")
+        self.assertEqual(citas[0]["responsable"], "David Romero")
+        self.assertEqual(citas[0]["hora_inicio"], time(9, 0))
+
+    def test_citas_activas_de_un_barbero_y_por_nombre(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.fetchall.return_value = []
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            self.modelo.listar_citas_activas("ana", date(2026, 12, 14), date(2026, 12, 20), 2, 200)
+        consulta, parametros = cursor.execute.call_args[0]
+        self.assertIn("r.id_usuario_responsable = %s", consulta)
+        self.assertEqual(parametros, (date(2026, 12, 14), date(2026, 12, 20), 2, "ana%", "% ana%", 200))
+
+    def test_cancelar_guarda_motivo_y_respeta_al_barbero(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.rowcount = 2
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            canceladas = self.modelo.cancelar_citas([5, 6], "Viaje", 1, 2)
+        consulta, parametros = cursor.execute.call_args[0]
+        self.assertIn("estado = 'Cancelada', motivo_cancelacion = %s", consulta)
+        self.assertIn("IN (%s, %s)", consulta)
+        self.assertIn("AND id_usuario_responsable = %s", consulta)
+        self.assertEqual(parametros, ("Viaje", 1, 5, 6, 2))
+        self.assertEqual(canceladas, 2)
+        conexion.commit.assert_called_once()
+
+    def test_cancelar_lista_vacia_no_toca_la_base(self):
+        with mock.patch("mysql.connector.connect") as conectar:
+            self.assertEqual(self.modelo.cancelar_citas([], "Viaje", 1, None), 0)
+        conectar.assert_not_called()
+
+    def test_reprogramar_cita_de_otro_barbero(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.fetchone.return_value = (3, 10, "Pendiente")
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            with self.assertRaises(CitaNoModificableError):
+                self.modelo.reprogramar_cita(5, date(2026, 12, 15), time(9, 0), time(10, 0), 2)
+        conexion.rollback.assert_called_once()
+
+    def test_reprogramar_cita_que_ya_empezo(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.fetchone.return_value = (2, 10, "En proceso")
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            with self.assertRaises(CitaNoModificableError):
+                self.modelo.reprogramar_cita(5, date(2026, 12, 15), time(9, 0), time(10, 0), None)
+
+    def test_reprogramar_choca_con_otro_turno(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.fetchone.side_effect = [(2, 10, "Confirmada"), (2,), (1,)]
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            with self.assertRaises(HorarioOcupadoError):
+                self.modelo.reprogramar_cita(5, date(2026, 12, 15), time(9, 0), time(10, 0), None)
+        conexion.commit.assert_not_called()
+
+    def test_reprogramar_ignora_su_propio_turno_y_queda_pendiente(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.fetchone.side_effect = [(2, 10, "Confirmada"), (2,), (0,), (0,)]
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            self.modelo.reprogramar_cita(5, date(2026, 12, 15), time(9, 0), time(10, 0), None)
+        consultas = [llamada[0][0] for llamada in cursor.execute.call_args_list]
+        self.assertIn("id_reserva <> %s", consultas[2])
+        self.assertIn("estado = 'Pendiente'", consultas[-1])
+        conexion.commit.assert_called_once()
+
+    def test_reservas_del_dia_sin_la_que_se_reprograma(self):
+        conexion, cursor = self.conexion_falsa()
+        cursor.fetchall.return_value = []
+        with mock.patch("mysql.connector.connect", return_value=conexion):
+            self.modelo.listar_reservas_del_dia(2, date(2026, 12, 15), excluir_id_reserva=5)
+        consulta, parametros = cursor.execute.call_args[0]
+        self.assertIn("r.id_reserva <> %s", consulta)
+        self.assertEqual(parametros, (2, date(2026, 12, 15), 5))
 
 
 if __name__ == "__main__":

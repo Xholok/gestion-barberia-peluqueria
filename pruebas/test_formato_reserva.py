@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, time
 
-from controlador.formato_reserva import formatear_hora, formatear_turno, formatear_fecha
+from controlador.formato_reserva import formatear_hora, formatear_turno, formatear_fecha, formatear_fecha_corta
 
 
 class PruebasFormatoReserva(unittest.TestCase):
@@ -24,6 +24,10 @@ class PruebasFormatoReserva(unittest.TestCase):
         self.assertEqual(formatear_fecha(date(2026, 11, 24)), "martes 24/11/2026")
         self.assertEqual(formatear_fecha(date(2026, 11, 29)), "domingo 29/11/2026")
 
+
+    def test_fecha_corta_para_tablas(self):
+        self.assertEqual(formatear_fecha_corta(date(2026, 12, 9)), "mié 09/12/2026")
+        self.assertEqual(formatear_fecha_corta(date(2026, 12, 12)), "sáb 12/12/2026")
 
 if __name__ == "__main__":
     unittest.main()

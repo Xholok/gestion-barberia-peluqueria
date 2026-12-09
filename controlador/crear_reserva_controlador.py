@@ -4,6 +4,7 @@ from modelo.reserva_modelo import HorarioOcupadoError, PersonaOcupadaError, Resp
 from controlador.calculo_disponibilidad import CalculoDisponibilidad
 from controlador.validacion_telefono import ValidadorTelefono
 from controlador.formato_reserva import formatear_hora, formatear_turno, formatear_fecha
+from controlador.opciones_horario import preparar_opciones, mensaje_de_libres
 
 ROLES_PERMITIDOS = ["administrador", "barbero", "peluquero"]
 ROLES_QUE_ATIENDEN = ["barbero", "peluquero"]
@@ -199,25 +200,8 @@ class CrearReservaControlador:
             self.vista.mostrar_horarios([], "Ya pasó la jornada de ese día.")
             return
 
-        opciones = []
-        cantidad_libres = 0
-        for horario in horarios:
-            if horario["estado"] == "libre":
-                cantidad_libres = cantidad_libres + 1
-            opciones.append({
-                "valor": horario["hora"],
-                "texto": formatear_hora(horario["hora"]),
-                "estado": horario["estado"],
-                "detalle": self.__explicar_horario(horario)
-            })
-
-        if cantidad_libres == 0:
-            mensaje = "No quedan horarios libres ese día para este servicio."
-        elif cantidad_libres == 1:
-            mensaje = "1 horario libre."
-        else:
-            mensaje = str(cantidad_libres) + " horarios libres."
-        self.vista.mostrar_horarios(opciones, mensaje)
+        opciones, cantidad_libres = preparar_opciones(horarios)
+        self.vista.mostrar_horarios(opciones, mensaje_de_libres(cantidad_libres))
 
     def elegir_hora(self, id_servicio, hora_inicio):
         """
@@ -376,23 +360,6 @@ class CrearReservaControlador:
         for hora in alternativas:
             textos.append(formatear_hora(hora))
         return mensaje + " Horarios cercanos: " + ", ".join(textos)
-
-    def __explicar_horario(self, horario):
-        """
-        Texto que se ve al pasar el mouse sobre una hora que no se puede elegir.
-        """
-        if horario["estado"] == "ocupado":
-            turno = horario["turno"]
-            return (
-                "Ocupado: " + turno["cliente"] + " · " + turno["servicio"] + " · "
-                + formatear_turno(turno["hora_inicio"], turno["hora_fin"])
-            )
-        if horario["estado"] == "sin_tiempo":
-            return (
-                "No alcanza el tiempo: el servicio no termina antes del siguiente turno, "
-                "del almuerzo o del cierre."
-            )
-        return ""
 
     def __hora_minima(self, fecha):
         ahora = self.__ahora()

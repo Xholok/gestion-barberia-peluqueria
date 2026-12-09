@@ -114,6 +114,9 @@ class VistaFalsa:
     def abrir_gestion_reservas(self):
         self.acciones.append("abrir_gestion_reservas")
 
+    def abrir_cancelar_reprogramar(self):
+        self.acciones.append("abrir_cancelar_reprogramar")
+
     def abrir_crear_reserva(self):
         self.acciones.append("abrir_crear_reserva")
 
@@ -239,6 +242,102 @@ class VistaReservaFalsa:
 
     def volver_a_gestion(self):
         self.acciones.append("volver_a_gestion")
+
+
+class VistaCancelarReprogramarFalsa:
+    """Imita la pantalla Cancelar o reprogramar citas y anota lo que se le pide."""
+
+    def __init__(self, motivo=None):
+        self.motivo = motivo
+        self.rango = None
+        self.responsables = None
+        self.filtro_oculto = False
+        self.citas = None
+        self.con_columna_responsable = None
+        self.estado = ""
+        self.avisos = []
+        self.motivo_pedido_para = None
+        self.reprogramar_abierta = None
+        self.volvio = False
+
+    def fijar_rango(self, desde, hasta):
+        self.rango = (desde, hasta)
+
+    def cargar_responsables(self, opciones):
+        self.responsables = opciones
+
+    def ocultar_filtro_responsable(self):
+        self.filtro_oculto = True
+
+    def mostrar_citas(self, citas, mostrar_responsable):
+        self.citas = citas
+        self.con_columna_responsable = mostrar_responsable
+
+    def mostrar_estado(self, mensaje):
+        self.estado = mensaje
+
+    def mostrar_aviso(self, mensaje):
+        self.avisos.append(mensaje)
+
+    def pedir_motivo_cancelacion(self, cantidad):
+        self.motivo_pedido_para = cantidad
+        return self.motivo
+
+    def abrir_reprogramar(self, id_reserva):
+        self.reprogramar_abierta = id_reserva
+
+    def volver_a_gestion(self):
+        self.volvio = True
+
+
+class VistaReprogramarFalsa:
+    """Imita la pantalla Reprogramar cita y anota lo que se le pide."""
+
+    def __init__(self, respuesta_confirmar=True):
+        self.respuesta_confirmar = respuesta_confirmar
+        self.cita = None
+        self.fecha_minima = None
+        self.fecha = None
+        self.horarios = []
+        self.mensaje_horarios = ""
+        self.turno = ""
+        self.errores = {}
+        self.error_general = None
+        self.exito = None
+        self.volvio = False
+        self.pregunto_descartar = False
+
+    def mostrar_cita(self, cita):
+        self.cita = cita
+
+    def establecer_fecha_minima(self, fecha):
+        self.fecha_minima = fecha
+
+    def fijar_fecha(self, fecha):
+        self.fecha = fecha
+
+    def mostrar_horarios(self, opciones, mensaje):
+        self.horarios = opciones
+        self.mensaje_horarios = mensaje
+
+    def mostrar_turno(self, texto):
+        self.turno = texto
+
+    def mostrar_errores(self, errores):
+        self.errores = errores
+
+    def mostrar_error_general(self, mensaje):
+        self.error_general = mensaje
+
+    def mostrar_exito(self, mensaje):
+        self.exito = mensaje
+
+    def confirmar_descartar(self):
+        self.pregunto_descartar = True
+        return self.respuesta_confirmar
+
+    def volver_a_lista(self):
+        self.volvio = True
 
 
 def crear_cliente_completo(id_cliente=1, nombre="Pedro Ramírez", telefono="+573157778899",
@@ -385,6 +484,8 @@ class ReservaModeloFalso:
         self.reservas = []
         self.busquedas = []
         self.confirmadas = []
+        self.consultas_citas = []
+        self.reprogramadas = []
 
     def __revisar_error(self):
         if self.error is not None:
@@ -420,11 +521,13 @@ class ReservaModeloFalso:
             return []
         return self.horario
 
-    def listar_reservas_del_dia(self, id_usuario, fecha):
+    def listar_reservas_del_dia(self, id_usuario, fecha, excluir_id_reserva=None):
         self.__revisar_error()
         del_dia = []
         for reserva in self.reservas:
             ocupa = reserva["estado"] not in ("Cancelada", "No asistió")
+            if reserva["id_reserva"] == excluir_id_reserva:
+                ocupa = False
             if reserva["id_responsable"] == id_usuario and reserva["fecha"] == fecha and ocupa:
                 del_dia.append({
                     "id_reserva": reserva["id_reserva"], "codigo": reserva["codigo"],
@@ -446,6 +549,51 @@ class ReservaModeloFalso:
             "estado": estado, "id_creador": 1
         })
         return id_reserva
+
+    def listar_citas_activas(self, texto, fecha_desde, fecha_hasta, id_responsable, limite):
+        self.__revisar_error()
+        self.consultas_citas.append((texto, fecha_desde, fecha_hasta, id_responsable, limite))
+        nombres = {2: "Ivan David Romero", 3: "Juan Esteban Montoya"}
+        citas = []
+        for reserva in self.reservas:
+            activa = reserva["estado"] in ("Pendiente", "Confirmada")
+            en_rango = fecha_desde <= reserva["fecha"] <= fecha_hasta
+            del_responsable = id_responsable is None or reserva["id_responsable"] == id_responsable
+            if activa and en_rango and del_responsable:
+                citas.append({
+                    "id_reserva": reserva["id_reserva"], "codigo": reserva["codigo"],
+                    "fecha": reserva["fecha"], "hora_inicio": reserva["hora_inicio"],
+                    "hora_fin": reserva["hora_fin"], "estado": reserva["estado"],
+                    "cliente": "Cliente " + str(reserva["id_persona"]), "telefono": "+573001234567",
+                    "servicio": "Servicio " + str(reserva["id_servicio"]),
+                    "responsable": nombres.get(reserva["id_responsable"], "Barbero"),
+                    "id_responsable": reserva["id_responsable"]
+                })
+        return citas[:limite]
+
+    def cancelar_citas(self, ids_reserva, motivo, id_usuario_cancela, id_responsable):
+        self.__revisar_error()
+        canceladas = 0
+        for reserva in self.reservas:
+            del_responsable = id_responsable is None or reserva["id_responsable"] == id_responsable
+            if (reserva["id_reserva"] in ids_reserva and del_responsable
+                    and reserva["estado"] in ("Pendiente", "Confirmada")):
+                reserva["estado"] = "Cancelada"
+                reserva["motivo"] = motivo
+                reserva["cancelada_por"] = id_usuario_cancela
+                canceladas = canceladas + 1
+        return canceladas
+
+    def reprogramar_cita(self, id_reserva, fecha, hora_inicio, hora_fin, id_responsable):
+        if self.error_al_guardar is not None:
+            raise self.error_al_guardar
+        for reserva in self.reservas:
+            if reserva["id_reserva"] == id_reserva:
+                reserva["fecha"] = fecha
+                reserva["hora_inicio"] = hora_inicio
+                reserva["hora_fin"] = hora_fin
+                reserva["estado"] = "Pendiente"
+                self.reprogramadas.append((id_reserva, id_responsable))
 
     def estado_de(self, id_reserva):
         """Ayuda para las pruebas: estado actual de una reserva."""

@@ -16,7 +16,7 @@ Proyecto académico desarrollado en **Python** con **PySide6** (interfaz), **MyS
 | F-02 Crear reserva | Gestión de reservas | Terminada |
 | Agenda del día en el inicio (ver y confirmar los turnos de hoy) | Panel principal | Terminada |
 | Estados automáticos (en proceso, finalizada, no asistió) | Gestión de reservas | Terminada |
-| Cancelar o reprogramar | Gestión de reservas | Pendiente |
+| Cancelar o reprogramar citas (por cliente o rango de fechas; cancelar varias con motivo) | Gestión de reservas | Terminada |
 
 Detalles importantes:
 
@@ -115,6 +115,7 @@ Para no borrar los datos, ejecute en Workbench, **en orden y una sola vez cada u
 3. `bd/actualizacion_03_horarios_y_duraciones.sql`: tabla de versión y primer ajuste de horarios.
 4. `bd/actualizacion_04_horario_9_a_9.sql`: horario de 9 a. m. a 9 p. m. con almuerzo de 12 a 2, corte de 60 minutos.
 5. `bd/actualizacion_05_estados_automaticos.sql`: estados *En proceso* y *Finalizada* de las reservas.
+6. `bd/actualizacion_06_cancelar_reprogramar.sql`: guarda el motivo, la fecha y el usuario de cada cancelación.
 
 Si falta alguno, el programa lo avisa al abrir y dice cuál ejecutar.
 

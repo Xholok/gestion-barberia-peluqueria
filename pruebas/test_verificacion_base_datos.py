@@ -34,42 +34,44 @@ class PruebasVerificacionBaseDatos(unittest.TestCase):
         return nombres
 
     def test_base_al_dia(self):
-        self.assertEqual(self.revisar_con([16, 1, 1, 5]), [])
+        self.assertEqual(self.revisar_con([16, 1, 1, 6]), [])
 
     def test_telefono_de_10_caracteres_pide_la_actualizacion_01(self):
-        pendientes = self.revisar_con([10, 1, 1, 5])
+        pendientes = self.revisar_con([10, 1, 1, 6])
         self.assertEqual(self.scripts(pendientes), ["bd/actualizacion_01_telefono_internacional.sql"])
         self.assertIn("10 caracteres", pendientes[0]["motivo"])
 
-    def test_sin_tablas_de_reservas_pide_de_la_02_a_la_05(self):
+    def test_sin_tablas_de_reservas_pide_de_la_02_a_la_06(self):
         pendientes = self.revisar_con([16, 0, 0])
         self.assertEqual(self.scripts(pendientes), [
             "bd/actualizacion_02_reservas.sql",
             "bd/actualizacion_03_horarios_y_duraciones.sql",
             "bd/actualizacion_04_horario_9_a_9.sql",
-            "bd/actualizacion_05_estados_automaticos.sql"
+            "bd/actualizacion_05_estados_automaticos.sql",
+            "bd/actualizacion_06_cancelar_reprogramar.sql"
         ])
 
-    def test_sin_tabla_de_version_pide_de_la_03_a_la_05(self):
+    def test_sin_tabla_de_version_pide_de_la_03_a_la_06(self):
         pendientes = self.revisar_con([16, 1, 0])
-        self.assertEqual(len(pendientes), 3)
+        self.assertEqual(len(pendientes), 4)
         self.assertIn("03", pendientes[0]["script"])
 
-    def test_version_3_pide_la_04_y_la_05(self):
+    def test_version_3_pide_de_la_04_a_la_06(self):
         pendientes = self.revisar_con([16, 1, 1, 3])
         self.assertEqual(self.scripts(pendientes), [
             "bd/actualizacion_04_horario_9_a_9.sql",
-            "bd/actualizacion_05_estados_automaticos.sql"
+            "bd/actualizacion_05_estados_automaticos.sql",
+            "bd/actualizacion_06_cancelar_reprogramar.sql"
         ])
 
-    def test_version_4_pide_solo_la_05(self):
-        pendientes = self.revisar_con([16, 1, 1, 4])
-        self.assertEqual(self.scripts(pendientes), ["bd/actualizacion_05_estados_automaticos.sql"])
+    def test_version_5_pide_solo_la_06(self):
+        pendientes = self.revisar_con([16, 1, 1, 5])
+        self.assertEqual(self.scripts(pendientes), ["bd/actualizacion_06_cancelar_reprogramar.sql"])
 
-    def test_base_vieja_pide_las_cinco_en_orden(self):
+    def test_base_vieja_pide_las_seis_en_orden(self):
         pendientes = self.revisar_con([10, 0, 0])
-        self.assertEqual(len(pendientes), 5)
-        for posicion in range(5):
+        self.assertEqual(len(pendientes), 6)
+        for posicion in range(6):
             self.assertIn("0" + str(posicion + 1), pendientes[posicion]["script"])
 
     def test_mysql_apagado(self):
